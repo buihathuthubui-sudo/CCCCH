@@ -20,7 +20,7 @@ alpha_max = [720 120 160 150];       % do/s^2
 % Khoi luong don ve dau xa moi cum: {kg, khau, khoang cach tu dau khau (mm)}
 M = { 0.089,'l1',P.a2;               % P3 tai J3
       0.046,'l2',P.a3;               % P4 tai J4
-      0.036,'tool',45;               % P5: co tay + servo J5
+      0.036,'tool',45;               % P5: co tay + servo J5 (45 mm: GT, ban ve 2D ~51 mm toi tam servo)
       0.009,'tool',P.a4;             % dau hut
       0.050,'payload',P.a4 };        % vat
 

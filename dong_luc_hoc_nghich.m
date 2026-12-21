@@ -42,15 +42,16 @@ for k = 1:size(M,1)
     end
 end
 
-% Mo-men kha dung: J1 quy ve mam (0,086 N.m x 5 x 0,95), servo: mo-men ket
-tau_max = [0.41, 0.0981*Mst];
+% J1: so voi mo-men giu 0,28 N.m quy ve mam (x 5 x 0,95); servo: mo-men ket
+tau_max = [0.28*5*0.95, 0.0981*Mst];
 fprintf('\n5) Dong luc hoc nghich: chu trinh %.2f s\n', T(end));
-fprintf('   Khop | dinh |tau| (N.m) | %% Mst (J1: %% kha dung) | RMS tau | max |qd| / omega_max (do/s)\n');
+fprintf('   Khop | dinh |tau| (N.m) | %% Mst (J1: %% mo-men giu) | RMS tau | max |qd| / omega_max (do/s)\n');
 qdmax = max(abs(rad2deg(qd)), [], 1);
 for j = 1:4
     fprintf('   J%d   | %.3f            | %5.1f%%                | %.3f   | %3.0f / %3.0f\n', j, ...
         max(abs(tau(:,j))), 100*max(abs(tau(:,j)))/tau_max(j), sqrt(mean(tau(:,j).^2)), qdmax(j), omega_max(j));
 end
+fprintf('   J1 can o truc dong co: %.4f N.m\n', max(abs(tau(:,1)))/(5*0.95));
 
 figure; plot(T, tau(:,1:3)); hold on; yline_(k_lv*tau_max(2), 'r--'); yline_(k_lv*tau_max(3), 'm--');
 legend('J1','J2','J3','40% ket J2','40% ket J3'); xlabel('t (s)'); ylabel('\tau (N.m)');
