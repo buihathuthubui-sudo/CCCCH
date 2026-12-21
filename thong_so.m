@@ -6,8 +6,12 @@ P.d1 = 103;  P.a2 = 115;  P.a3 = 120;  P.a4 = 115;     % H, L1, L2, L4 (do)
 Papp = P;  Papp.a4 = 114.5;                            % L4 trong app, dung cho diem da day
 phi_tool = -pi/2;
 
-% Gioi han khop q1..q4 (chua chot theo chan cung that)
-lim = deg2rad([-180 180; 0 120; -135 0; -150 -30]);
+% Gioi han khop: goc servo min/max (config.h) doi sang goc bao cao qua upright, flip, trim (settings.json)
+sv = [45.6 180; 7 170; 0 90];                    % vai, khuyu, co tay
+up = [130.6; 45.7; 47.3 + 8.042];
+sg = [-1; 1; -1];
+a  = sort(sg.*(sv - up), 2);                     % goc app a1, a2, a3
+lim = deg2rad([-175 175; 90 - fliplr(a(1,:)); -fliplr(a(2,:)); -90 - fliplr(a(3,:))]);
 
 % Firmware (config.h): toc do, gia toc khop J1..J4
 omega_max = [120 60 80 90];          % do/s
@@ -24,7 +28,7 @@ M = { 0.089,'l1',P.a2;               % P3 tai J3
 U   = 5.8;
 Mst = [interp1([4.8 6],[15 20],U) interp1([4.8 6],[9.4 11],U) interp1([4.8 6],[1.8 2.2],U)];
 k_lv  = 0.4;                         % tieu chi: mo-men lam viec <= 40% mo-men ket
-g = 9.81;  kappa = 1.1;  dt = 0.005; % kappa: +10% quan tinh rieng cac khau
+g = 9.81;  dt = 0.005;
 
 % Diem da day (settings.json, vat tru): [goc de (do), r, z]
 day.pick  = [-51.0 183.64 55.38];

@@ -1,35 +1,36 @@
-%% 5. DONG LUC HOC NGHICH MOT CHU TRINH GAP - THA
-% tau_i = sum_k m_k (dp_k/dq_i)' (kappa a_k + [0;0;g]), khoi luong diem, a_k tu quy dao.
-v_free = 60;  v_app = 40;  a_tcp = 500;  t_dwell = 0.8;   % mm/s, mm/s, mm/s^2, s (v_free 60: J3 <= 80 do/s)
-zt = 125;                                                  % travel_z (settings.json)
-W.home = [136 0 105];
-W.tg = [xp(1:2) zt];  W.hg = xp + [0 0 15];  W.pg = xp;
-W.tt = [xl(1:2) zt];  W.ht = xl + [0 0 15];  W.pt = xl;
-% {tu, den, toc do, co vat, dung (s)}
-S = { 'home','tg',v_free,0,0;  'tg','hg',v_free,0,0;  'hg','pg',v_app,0,0;  'pg','pg',0,0,t_dwell;
-      'pg','hg',v_app,1,0;     'hg','tg',v_free,1,0;  'tg','tt',v_free,1,0; 'tt','ht',v_free,1,0;
-      'ht','pt',v_app,1,0;     'pt','pt',0,1,t_dwell; 'pt','ht',v_app,0,0;  'ht','home',v_free,0,0 };
-T = []; X = []; Fl = []; t0 = 0;
+%% 5. DONG LUC HOC NGHICH MOT CHU TRINH GAP - THA (theo autopick.py)
+% tau_i = sum_k m_k (dp_k/dq_i)' (a_k + [0;0;g]), khoi luong diem, a_k tu quy dao.
+V_TRAVEL = 60;  V_UD = 40;  v_slow = 10;  a_off = 15;  zt = 125;   % autopick.py, settings.json
+t_hold = 0.8;  t_rel = 0.8;
+b = deg2rad([day.pick(1) day.place(1)]);
+rp = day.pick(2:3);  rl = day.place(2:3);
+% {r z dich, toc do, goc de dich, dang hut, co vat}
+S = { [rp(1) zt],        V_TRAVEL, b(1), 0, 0;
+      rp + [0 a_off],    V_UD,     b(1), 0, 0;
+      rp,                v_slow,   b(1), 0, 0;
+      t_hold,            0,        0,    1, 0;
+      rp + [0 a_off],    v_slow,   b(1), 1, 1;
+      [rp(1) zt],        V_UD,     b(1), 1, 1;
+      [rl(1) zt],        V_TRAVEL, b(2), 1, 1;
+      rl + [0 a_off],    V_UD,     b(2), 1, 1;
+      rl,                v_slow,   b(2), 1, 1;
+      t_rel,             0,        0,    0, 0;
+      rl + [0 a_off],    v_slow,   b(2), 0, 0;
+      [rl(1) zt],        V_UD,     b(2), 0, 0 };
+q = ik_arm(diem_day([day.place(1) rl(1) zt]), phi_tool, -1, Papp);
+Q = []; Fl = [];
 for s = 1:size(S,1)
-    A = W.(S{s,1}); B = W.(S{s,2}); v = S{s,3}; pl = S{s,4}; td = S{s,5};
-    if td > 0
-        n = floor(td/dt);  sp = zeros(n,1);  L = 1;  A = B;
+    if S{s,2} == 0
+        n = round(S{s,1}/dt);  Qs = repmat(q, n, 1);
     else
-        L = norm(B - A);  a = a_tcp;
-        if L >= v^2/a, ta = v/a; tc = (L - v^2/a)/v;
-        else,          v = sqrt(a*L); ta = v/a; tc = 0; end
-        Ts = 2*ta + tc;  n = floor(Ts/dt) + 1;  tl = min((0:n-1)'*dt, Ts);
-        sp = (tl < ta).*(0.5*a*tl.^2) + (tl >= ta & tl < ta+tc).*(0.5*a*ta^2 + v*(tl-ta)) ...
-           + (tl >= ta+tc).*(L - 0.5*a*(Ts - tl).^2);
+        Qs = doan_thang(q, S{s,1}, S{s,2}, S{s,3}, S{s,4}, Papp, omega_max, alpha_max, dt);
     end
-    T = [T; t0 + (0:n-1)'*dt]; X = [X; A + (sp/L)*(B - A)]; Fl = [Fl; pl*ones(n,1)]; %#ok<AGROW>
-    t0 = t0 + n*dt;
+    Q = [Q; Qs]; Fl = [Fl; S{s,5}*ones(size(Qs,1),1)];   %#ok<AGROW>
+    q = Qs(end,:);
 end
-
-N = numel(T);  Q = zeros(N,4);
-for i = 1:N, Q(i,:) = ik_arm(X(i,:), phi_tool, -1, Papp); end
+N = size(Q,1);  T = (0:N-1)'*dt;
 qd = ddt(Q, dt);
-tau = zeros(N,5);
+tau = zeros(N,4);
 for k = 1:size(M,1)
     pk = zeros(N,3);
     for i = 1:N, pk(i,:) = pos_k(Q(i,:), M{k,2}, M{k,3}, P); end
@@ -37,23 +38,18 @@ for k = 1:size(M,1)
     for i = 1:N
         if strcmp(M{k,2},'payload') && Fl(i) == 0, continue; end
         Jk = dpos_k(Q(i,:), M{k,2}, M{k,3}, P);
-        tau(i,1:4) = tau(i,1:4) + M{k,1} * (Jk.' * (kappa*acc(i,:).' + [0;0;g])).';
+        tau(i,:) = tau(i,:) + M{k,1} * (Jk.' * (acc(i,:).' + [0;0;g])).';
     end
 end
-tau(:,5) = (M{4,1} + M{5,1}*Fl) * g * 0.007;           % J5: tay don 7 mm
 
 % Mo-men kha dung: J1 quy ve mam (0,086 N.m x 5 x 0,95), servo: mo-men ket
-tau_max = [0.41, 0.0981*[Mst Mst(3)]];
-KT = [NaN NaN 0.4315 0.228 0.228];  Rw = [NaN NaN 2.4 6.98 6.98];   % N.m/A, ohm (6 V)
+tau_max = [0.41, 0.0981*Mst];
 fprintf('\n5) Dong luc hoc nghich: chu trinh %.2f s\n', T(end));
-fprintf('   Khop | dinh |tau| | %% Mst (J1: %% kha dung) | RMS tau | I_rms  | P_Cu   | max |qd| / omega_max (do/s)\n');
-qdmax = [max(abs(rad2deg(qd)),[],1) NaN];
-om = [omega_max NaN];
-for j = 1:5
-    pk_ = max(abs(tau(:,j)));  rm = sqrt(mean(tau(:,j).^2));
-    Irms = rm/KT(j);  Pcu = Irms^2*Rw(j);              % NaN: chua co KT, R (J1, J2)
-    fprintf('   J%d   | %.3f      | %5.1f%%                | %.3f   | %4.2f A | %4.2f W | %3.0f / %3.0f\n', ...
-        j, pk_, 100*pk_/tau_max(j), rm, Irms, Pcu, qdmax(j), om(j));
+fprintf('   Khop | dinh |tau| (N.m) | %% Mst (J1: %% kha dung) | RMS tau | max |qd| / omega_max (do/s)\n');
+qdmax = max(abs(rad2deg(qd)), [], 1);
+for j = 1:4
+    fprintf('   J%d   | %.3f            | %5.1f%%                | %.3f   | %3.0f / %3.0f\n', j, ...
+        max(abs(tau(:,j))), 100*max(abs(tau(:,j)))/tau_max(j), sqrt(mean(tau(:,j).^2)), qdmax(j), omega_max(j));
 end
 
 figure; plot(T, tau(:,1:3)); hold on; yline_(k_lv*tau_max(2), 'r--'); yline_(k_lv*tau_max(3), 'm--');
