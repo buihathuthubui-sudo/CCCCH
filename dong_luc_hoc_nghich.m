@@ -1,6 +1,6 @@
 %% 5. DONG LUC HOC NGHICH MOT CHU TRINH GAP - THA
 % tau_i = sum_k m_k (dp_k/dq_i)' (kappa a_k + [0;0;g]), khoi luong diem, a_k tu quy dao.
-v_free = 100;  v_app = 40;  a_tcp = 500;  t_dwell = 0.8;   % mm/s, mm/s, mm/s^2, s
+v_free = 60;  v_app = 40;  a_tcp = 500;  t_dwell = 0.8;   % mm/s, mm/s, mm/s^2, s (v_free 60: J3 <= 80 do/s)
 zt = 125;                                                  % travel_z (settings.json)
 W.home = [136 0 105];
 W.tg = [xp(1:2) zt];  W.hg = xp + [0 0 15];  W.pg = xp;
@@ -42,21 +42,21 @@ for k = 1:size(M,1)
 end
 tau(:,5) = (M{4,1} + M{5,1}*Fl) * g * 0.007;           % J5: tay don 7 mm
 
-% Gioi han: J1 quy ve mam (0,086 N.m x 5 x 0,95), servo: 40% mo-men ket
-lim_tau = [0.41, k_lv*0.0981*[Mst Mst(3)]];
+% Mo-men kha dung: J1 quy ve mam (0,086 N.m x 5 x 0,95), servo: mo-men ket
+tau_max = [0.41, 0.0981*[Mst Mst(3)]];
 KT = [NaN NaN 0.4315 0.228 0.228];  Rw = [NaN NaN 2.4 6.98 6.98];   % N.m/A, ohm (6 V)
 fprintf('\n5) Dong luc hoc nghich: chu trinh %.2f s\n', T(end));
-fprintf('   Khop | dinh |tau| | %% gioi han | RMS tau | I_rms  | P_Cu   | max |qd| / omega_max (do/s)\n');
+fprintf('   Khop | dinh |tau| | %% Mst (J1: %% kha dung) | RMS tau | I_rms  | P_Cu   | max |qd| / omega_max (do/s)\n');
 qdmax = [max(abs(rad2deg(qd)),[],1) NaN];
 om = [omega_max NaN];
 for j = 1:5
     pk_ = max(abs(tau(:,j)));  rm = sqrt(mean(tau(:,j).^2));
     Irms = rm/KT(j);  Pcu = Irms^2*Rw(j);              % NaN: chua co KT, R (J1, J2)
-    fprintf('   J%d   | %.3f      | %5.1f%%    | %.3f   | %4.2f A | %4.2f W | %3.0f / %3.0f\n', ...
-        j, pk_, 100*pk_/lim_tau(j), rm, Irms, Pcu, qdmax(j), om(j));
+    fprintf('   J%d   | %.3f      | %5.1f%%                | %.3f   | %4.2f A | %4.2f W | %3.0f / %3.0f\n', ...
+        j, pk_, 100*pk_/tau_max(j), rm, Irms, Pcu, qdmax(j), om(j));
 end
 
-figure; plot(T, tau(:,1:3)); hold on; yline_(lim_tau(2), 'r--'); yline_(lim_tau(3), 'm--');
+figure; plot(T, tau(:,1:3)); hold on; yline_(k_lv*tau_max(2), 'r--'); yline_(k_lv*tau_max(3), 'm--');
 legend('J1','J2','J3','40% ket J2','40% ket J3'); xlabel('t (s)'); ylabel('\tau (N.m)');
 title('Mo-men khop trong mot chu trinh gap - tha'); grid on;
 figure; plot(T, rad2deg(qd)); legend('q1','q2','q3','q4'); xlabel('t (s)'); ylabel('do/s'); grid on;

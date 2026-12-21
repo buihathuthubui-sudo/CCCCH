@@ -29,3 +29,4 @@ for r = 60:5:200
 end
 fprintf('   Vung r 60..200, z 0..100: q2 [%.1f %.1f], q3 [%.1f %.1f], q4 [%.1f %.1f]\n', ...
     rad2deg([mn(2) mx(2) mn(3) mx(3) mn(4) mx(4)]));
+fprintf('   Ca vung trong gioi han khop: %d\n', all(mn(2:4) >= lim(2:4,1).') && all(mx(2:4) <= lim(2:4,2).'));
