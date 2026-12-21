@@ -10,11 +10,11 @@ M2n = m(1)*L1 + m(2)*(L1+L2) + m(3)*(L1+L2+l5) + (m(4)+mv)*(L1+L2+L4);
 M3n = m(2)*L2 + m(3)*(L2+l5) + (m(4)+mv)*(L2+L4);
 M4n = m(3)*l5 + (m(4)+mv)*L4;
 
-fprintf('\n4) Mo-men tinh (kg.cm)       chui xuong   ngang   %% ket 6 V   %% ket 5,5 V\n');
+fprintf('\n4) Mo-men tinh (kg.cm), U = %.1f V   chui xuong   ngang   Mst    %% ket\n', U);
 Mn = [M2n M3n M4n];  Mx = [M2x M3x 0];
 for j = 1:3
-    fprintf('   J%d                         %5.2f      %5.2f    %4.0f%%       %4.0f%%\n', ...
-        j+1, Mx(j), Mn(j), 100*Mn(j)/Mst(j), 100*Mn(j)/Mst55(j));
+    fprintf('   J%d                             %5.2f      %5.2f   %5.2f   %3.0f%%\n', ...
+        j+1, Mx(j), Mn(j), Mst(j), 100*Mn(j)/Mst(j));
 end
 
 % Vat toi da: J2, J3 khi giac chui xuong; J4 khi giac ngang
