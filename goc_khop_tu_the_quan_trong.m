@@ -1,19 +1,25 @@
 %% 2. GOC KHOP CAC TU THE QUAN TRONG
-names = {'home','pick_hover','pick','place_hover','place'};
-xyz   = [110 0 60; 200 0 15; 200 0 0; 100 150 30; 100 150 0];
-Qk = nan(numel(names),4);
-fprintf('\n2) Goc khop (do) o cac tu the (dau hut chi xuong):\n');
+% Diem da day luu theo L4 cua app nen giai IK voi Papp.
+xp = diem_day(day.pick);  xl = diem_day(day.place);
+names = {'tren_gap','gap','tren_tha','tha'};
+xyz   = [xp + [0 0 15]; xp; xl + [0 0 15]; xl];
+Qk = nan(numel(names), 4);
+fprintf('\n2) Goc khop (do). Bao cao: q1..q4 | app: a1 a2 a3\n');
 for k = 1:numel(names)
-    q = ik_arm(xyz(k,:), phi_tool, -1, P);
-    if isempty(q), fprintf('   %-12s KHONG TOI DUOC\n', names{k}); continue; end
+    q = ik_arm(xyz(k,:), phi_tool, -1, Papp);
+    if isempty(q), fprintf('   %-9s ngoai tam voi\n', names{k}); continue; end
     Qk(k,:) = q;
-    ok = all(q >= lim(:,1).'-1e-9) && all(q <= lim(:,2).'+1e-9);
-    fprintf('   %-12s q = [%7.1f %7.1f %7.1f %7.1f]  trong gioi han: %d\n', names{k}, rad2deg(q), ok);
+    ok  = all(q >= lim(:,1).'-1e-9) && all(q <= lim(:,2).'+1e-9);
+    err = norm(fk_arm(q, Papp) - xyz(k,:));
+    fprintf('   %-9s [%6.1f %6.1f %6.1f %6.1f] | [%6.1f %6.1f %6.1f]  trong gh: %d  sai FK %.1e mm\n', ...
+        names{k}, rad2deg(q), goc_app(q), ok, err);
 end
-qmin = min(Qk,[],1); qmax = max(Qk,[],1);
-fprintf('   Khoang can cua cac tu the tren (do): q2 [%.1f %.1f], q3 [%.1f %.1f], q4 [%.1f %.1f]\n', ...
-    rad2deg([qmin(2) qmax(2) qmin(3) qmax(3) qmin(4) qmax(4)]));
-% Khoang goc can cho TOAN vung r = 60..200, z = 0..100 (de chon gioi han lap rap)
+
+% Vi du thay so cho bao cao (diem gap)
+r = day.pick(2);  zw = day.pick(3) + Papp.a4 - P.d1;
+D = (r^2 + zw^2 - P.a2^2 - P.a3^2)/(2*P.a2*P.a3);
+fprintf('   Diem gap: z_w = %.1f mm, D = %.3f\n', zw, D);
+
 mn = inf(1,4); mx = -inf(1,4);
 for r = 60:5:200
     for z = 0:10:100
@@ -21,5 +27,6 @@ for r = 60:5:200
         if ~isempty(q), mn = min(mn,q); mx = max(mx,q); end
     end
 end
-fprintf('   Toan vung: q2 [%.1f %.1f], q3 [%.1f %.1f], q4 [%.1f %.1f] (hanh trinh moi servo toi da ~180)\n', ...
+fprintf('   Vung r 60..200, z 0..100: q2 [%.1f %.1f], q3 [%.1f %.1f], q4 [%.1f %.1f]\n', ...
     rad2deg([mn(2) mx(2) mn(3) mx(3) mn(4) mx(4)]));
+fprintf('   Ca vung trong gioi han khop: %d\n', all(mn(2:4) >= lim(2:4,1).') && all(mx(2:4) <= lim(2:4,2).'));
